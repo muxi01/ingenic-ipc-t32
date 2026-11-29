@@ -1,0 +1,376 @@
+nand_read_from_cb /dev/mtd6+
+Read at 0x00000000
+vendor_read_put_data_cb crc 41435, item_num 3, total_size 113
+vendor_read_put_data_cb item[0]: id 2, size 89
+vendor_read_put_data_cb item[1]: id 3, size 3
+vendor_read_put_data_cb item[2]: id 5, size 9
+nand_read_from_cb data_cb ret 1, end
+nand_read_from_cb /dev/mtd6-
+DEBUG[init_efuse][322] rate = 200000000, ps = 5000
+DEBUG[init_efuse][365] rd_adj = 5 | rd_strobe = 0 | wr_adj = 4 | wr_strobe = 1
+PAL_CheckSecurityBoot: read efuse trim: 0x3
+WiFi MAC: 74:52:CE:03:30:C7
+Model SCD861_863_871_BU, version: V1.0.0_RC4_260522, hwId: 0, security_boot 1, factory_mode 1, sn , country code DE, temp_offset 0.317409
+BU_App_StopAP+
+BU_App_StopAP-
+BU_App_StartAP+
+hostapd_eventMonitor_thread+
+BU_App_StartAP-
+BU_Media_Init+
+warn: shm_init,53shm init already
+PAL_Audio_InitializeCapture+
+Audio In GetPubAttr samplerate : 16000
+Audio In GetPubAttr   bitwidth : 16
+Audio In GetPubAttr  soundmode : 1
+Audio In GetPubAttr     frmNum : 3
+Audio In GetPubAttr  numPerFrm : 640
+Audio In GetPubAttr     chnCnt : 1
+Audio In GetChnParam usrFrmDepth : 3
+warn: shm_init,53shm init already
+Audio In GetVol    vol : 60
+Audio In GetGain    gain : 26
+unconformity aec version: v2.1.201201 in webrtc_profile.ini but v2.2.250721 in aec lib
+PATH:AEC_PATH is empty,normal audio library
+PAL_Audio_InitializeCapture-
+PAL_Audio_InitializeEncoder+
+PAL_Audio_InitializeEncoder chnID[0]
+PAL_Audio_InitializeEncoder-
+BU_Media_Init-
+main lullaby status, mode 0, timer 0, state 0, index 0, remain_time 0
+BU_Lullaby_init+
+lullaby_get_song_list+
+PAL_Video_IspSetDayNightMode already in this mode.
+lullaby_get_song_list: readdir .
+lullaby_get_song_list: readdir ..
+lullaby_get_song_list: readdir 1_Baa Baa Black Sheep.wav
+lullaby_get_song_list: readdir 2_Brahms' Lullaby.wav
+lullaby_get_song_list: readdir 5_Mother's Shh.wav
+lullaby_get_song_list: readdir 3_Rock-a-Bye Baby.wav
+lullaby_get_song_list: readdir 6_White Noise.wav
+lullaby_get_song_list: readdir 4_Hush Little Baby.wav
+lullaby_get_song_list-
+BU_Lullaby_init-
+BU_Lullaby_play+
+bu_lullaby_cb lullaby status, mode 0, timer 0, state 0, index 0, remain_time 0
+bu_audio_capture_thread in ircut switch, ignore volume event, 47.562464
+bu_audio_capture_thread in ircut switch, ignore volume event, 45.495554
+lullaby_play_thread+
+bu_app_key_cb key_index=0 event=1
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.571668
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.928431
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.797381
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.101961
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.039594
+BU_Lullaby_play-
+lullaby_play_thread PLAY->PAUSE
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.434394
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.057388
+bu_audio_capture_thread in ircut switch, ignore volume event, 39.350006
+BU_Comm_InitCtrlServer+
+bu_audio_capture_thread in ircut switch, ignore volume event, 44.055658
+bu_audio_capture_thread in ircut switch, ignore volume event, 69.860666
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.521230
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.084190
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.903791
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.704454
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.421960
+BU_Comm_InitCtrlServer-
+BU_Comm_InitEventClient+
+BU_Comm_InitEventClient-
+bu_ctrl_server_thread+
+bu_wakeup_server_init+
+bu_wakeup_server_init-
+[INFO] nl_rtspServer2_open+
+bu_event_client_thread+
+bu_wakeup_server_thread+
+[INFO] nl_rtspServer2_open: port(:554)
+[INFO] nl_rtspServer2_open-
+bbm_aoni_factory_test+
+bbm_aoni_factory_test-
+BU Initialization completed
+main 2
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.665432
+factory_aoni_thread+
+[INFO] rtsp_listen_thread+
+main 3
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.870678
+bu_audio_capture_thread in ircut switch, ignore volume event, 42.659029
+main 4
+bu_audio_capture_thread in ircut switch, ignore volume event, 42.123419
+bu_audio_capture_thread in ircut switch, ignore volume event, 42.510373
+main 5
+bu_audio_capture_thread in ircut switch, ignore volume event, 42.326026
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.353504
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.601781
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.39, env_temp:17.50, wifi_temp: 40.00, soc_temp: 37.65, cpu_usage: 0.00, mem_usage: 54.19(22804/42080 KB)
+bu_audio_capture_thread in ircut switch, ignore volume event, 41.375865
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.888743
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.394129
+bu_audio_capture_thread in ircut switch, ignore volume event, 40.640313
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.43, env_temp:17.50, wifi_temp: 40.00, soc_temp: 37.65, cpu_usage: 50.00, mem_usage: 54.20(22808/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.51, env_temp:17.50, wifi_temp: 40.00, soc_temp: 37.65, cpu_usage: 48.15, mem_usage: 54.20(22808/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.63, env_temp:17.60, wifi_temp: 40.00, soc_temp: 37.94, cpu_usage: 49.07, mem_usage: 54.29(22844/42080 KB)
+bu_app_key_cb key_index=0 event=2
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.68, env_temp:17.60, wifi_temp: 40.00, soc_temp: 37.79, cpu_usage: 46.08, mem_usage: 54.58(22968/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.77, env_temp:17.50, wifi_temp: 40.00, soc_temp: 38.38, cpu_usage: 44.55, mem_usage: 54.59(22972/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.89, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.87, cpu_usage: 46.15, mem_usage: 54.59(22972/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -40
+main 7
+main 8
+main 9
+pu_state 0, board_temp:37.94, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.38, cpu_usage: 46.67, mem_usage: 54.59(22972/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.00, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.53, cpu_usage: 47.66, mem_usage: 54.58(22968/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.12, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.67, cpu_usage: 44.66, mem_usage: 54.63(22988/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.15, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.82, cpu_usage: 46.67, mem_usage: 54.63(22988/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.20, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.97, cpu_usage: 44.12, mem_usage: 54.62(22984/42080 KB)
+bu_media_cb audio wakeup pu, volume: 61.11
+bu_media_cb audio wakeup pu, volume: 65.07
+bu_media_cb audio wakeup pu, volume: 67.95
+bu_media_cb audio wakeup pu, volume: 65.58
+main 2
+main 3
+bu_media_cb audio wakeup pu, volume: 76.37
+main 4
+bu_media_cb audio wakeup pu, volume: 76.03
+main 5
+bu_media_cb audio wakeup pu, volume: 74.32
+bu_media_cb audio wakeup pu, volume: 72.29
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.24, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.82, cpu_usage: 47.17, mem_usage: 54.64(22992/42080 KB)
+bu_media_cb audio wakeup pu, volume: 70.14
+bu_media_cb audio wakeup pu, volume: 68.95
+bu_media_cb audio wakeup pu, volume: 67.98
+bu_media_cb audio wakeup pu, volume: 67.67
+bu_media_cb audio wakeup pu, volume: 68.09
+bu_media_cb audio wakeup pu, volume: 68.17
+bu_media_cb audio wakeup pu, volume: 67.99
+bu_media_cb audio wakeup pu, volume: 68.03
+bu_media_cb audio wakeup pu, volume: 68.38
+bu_media_cb audio wakeup pu, volume: 67.71
+bu_media_cb audio wakeup pu, volume: 66.67
+bu_media_cb audio wakeup pu, volume: 67.44
+bu_media_cb audio wakeup pu, volume: 68.02
+bu_media_cb audio wakeup pu, volume: 68.05
+bu_media_cb audio wakeup pu, volume: 67.50
+bu_media_cb audio wakeup pu, volume: 68.62
+bu_media_cb audio wakeup pu, volume: 70.28
+bu_media_cb audio wakeup pu, volume: 68.83
+bu_media_cb audio wakeup pu, volume: 65.24
+bu_media_cb audio wakeup pu, volume: 66.04
+bu_media_cb audio wakeup pu, volume: 64.77
+main 2
+main 3
+bu_media_cb audio wakeup pu, volume: 62.51
+main 4
+bu_media_cb audio wakeup pu, volume: 60.89
+bu_media_cb audio wakeup pu, volume: 60.20
+main 5
+bu_media_cb audio wakeup pu, volume: 63.69
+bu_media_cb audio wakeup pu, volume: 63.47
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.33, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.97, cpu_usage: 49.09, mem_usage: 54.67(23004/42080 KB)
+bu_media_cb audio wakeup pu, volume: 61.27
+bu_media_cb audio wakeup pu, volume: 58.90
+bu_media_cb audio wakeup pu, volume: 56.43
+bu_media_cb audio wakeup pu, volume: 55.91
+bu_media_cb audio wakeup pu, volume: 54.70
+bu_media_cb audio wakeup pu, volume: 59.88
+bu_media_cb audio wakeup pu, volume: 60.29
+bu_media_cb audio wakeup pu, volume: 57.57
+bu_media_cb audio wakeup pu, volume: 54.36
+bu_media_cb audio wakeup pu, volume: 51.76
+bu_media_cb audio wakeup pu, volume: 50.91
+bu_media_cb audio wakeup pu, volume: 51.78
+bu_media_cb audio wakeup pu, volume: 52.13
+bu_media_cb audio wakeup pu, volume: 53.38
+bu_media_cb audio wakeup pu, volume: 53.28
+bu_media_cb audio wakeup pu, volume: 51.22
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.39, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.82, cpu_usage: 49.09, mem_usage: 54.66(23000/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -41
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.47, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.12, cpu_usage: 47.71, mem_usage: 54.67(23004/42080 KB)
+bu_media_cb audio wakeup pu, volume: 52.67
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -40
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.53, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.26, cpu_usage: 49.11, mem_usage: 54.67(23004/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.56, env_temp:17.60, wifi_temp: 41.00, soc_temp: 38.97, cpu_usage: 51.43, mem_usage: 54.67(23004/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -42
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.59, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.26, cpu_usage: 48.18, mem_usage: 54.68(23008/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -43
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.65, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.26, cpu_usage: 48.67, mem_usage: 54.68(23008/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -43
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.71, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.26, cpu_usage: 51.35, mem_usage: 54.68(23008/42080 KB)
+main 2
+main 3
+main 4
+main 5
+main 6
+PAL_GetWifiRssi get ap: beacon_rssi -37, data_rssi -43
+main 7
+main 8
+main 9
+pu_state 0, board_temp:38.74, env_temp:17.60, wifi_temp: 41.00, soc_temp: 39.41, cpu_usage: 50.00, mem_usage: 54.67(23004
