@@ -148,18 +148,14 @@ rm -f config.cache config.mak config.h config_components.h config.log
   --disable-libdav1d \
   --disable-libvpx \
   --disable-libopus \
-  --disable-swresample \
   --enable-swresample \
   --enable-parser=h264,aac \
-  --enable-parser=h264,opus \
   --enable-demuxer=rtsp \
-  --enable-muxer=segment,mp4 \
-  --enable-muxer=mp4,rtsp,avi,mpegts \
-  --enable-bsf=h264_mp4toannexb,aac_adtastoasc \
-  --enable-decoder=opus,h264,wrapped_avframe,adpcm_ima_dvi4 \
-  --enable-encoder=aac,rawvideo \
-  --enable-filter=color,testsrc,testsrc2,smptebars,rgbtestsrc \
-  --enable-indev=lavfi \
+  --enable-muxer=mp4 \
+  --enable-bsf=h264_mp4toannexb,aac_adtstoasc \
+  --enable-decoder=h264,adpcm_ima_dvi4 \
+  --enable-encoder=aac \
+  --enable-filter=aresample \
   --cpu=mips32r2 \
   --extra-cflags="-Os -flto-partition=none -Dstatic_assert=_Static_assert -I${OPENSSL_DIR}/include" \
   --extra-ldflags="-z max-page-size=0x1000 -flto-partition=none -Wl,--gc-sections -L${OPENSSL_DIR}/lib"

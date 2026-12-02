@@ -144,8 +144,8 @@
   }
 
   function startMse() {
-    var mime = pickMseMime();
-    if (!mime || !window.fetch || !window.ReadableStream) return;
+    var fallbackMime = pickMseMime();
+    if (!fallbackMime || !window.fetch || !window.ReadableStream) return;
 
     var ms = new MediaSource();
     video.src = URL.createObjectURL(ms);
@@ -157,6 +157,47 @@
     var initDone = false;
     var queue = [];
     var appending = false;
+
+    function hex2(n) {
+      var s = n.toString(16).toUpperCase();
+      return s.length < 2 ? '0' + s : s;
+    }
+
+    /* 从 init 段(ftyp+moov)解析 avcC，读取实际 H264 profile/constraint/level，
+       据此构造精确的 avc1.XXXXXX codec 串，避免依赖写死的 profile 列表。 */
+    function codecFromAvcC(buf) {
+      for (var i = 4; i + 8 <= buf.length; i++) {
+        if (buf[i] === 0x61 && buf[i + 1] === 0x76 &&
+            buf[i + 2] === 0x63 && buf[i + 3] === 0x43) { /* 'avcC' */
+          var p = i + 4; /* avcC payload 起点 */
+          return 'avc1.' + hex2(buf[p + 1]) + hex2(buf[p + 2]) + hex2(buf[p + 3]);
+        }
+      }
+      return null;
+    }
+
+    function ensureSourceBuffer() {
+      if (sb) return;
+      var codec = codecFromAvcC(initBuf);
+      var mime = codec
+        ? 'video/mp4; codecs="' + codec + ', mp4a.40.2"'
+        : fallbackMime;
+      if (codec && !MediaSource.isTypeSupported(mime)) {
+        mime = fallbackMime;
+      }
+      try {
+        sb = ms.addSourceBuffer(mime);
+      } catch (e) {
+        sb = null;
+        try { sb = ms.addSourceBuffer(fallbackMime); } catch (e2) { return; }
+      }
+      sb.mode = 'segments';
+      sb.addEventListener('updateend', function () {
+        appending = false;
+        drain();
+      });
+      sb.addEventListener('error', function () {});
+    }
 
     function drain() {
       if (appending || queue.length === 0 || !sb) return;
@@ -179,6 +220,7 @@
         initBuf = concatBytes(initBuf, bytes);
         if (type === 'moov') {
           initDone = true;
+          ensureSourceBuffer();
           enqueue(initBuf);
           initBuf = new Uint8Array(0);
         }
@@ -204,13 +246,6 @@
     }
 
     ms.addEventListener('sourceopen', function () {
-      sb = ms.addSourceBuffer(mime);
-      sb.mode = 'segments';
-      sb.addEventListener('updateend', function () {
-        appending = false;
-        drain();
-      });
-      sb.addEventListener('error', function () {});
       video.play().catch(function () {});
 
       fetch(BASE + 'stream').then(function (resp) {

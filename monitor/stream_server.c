@@ -32,7 +32,9 @@ static char g_ffmpeg[64]     = "/usr/bin/ffmpeg";
 /* HTTP 服务 BASE_URL（路径前缀，用于 nginx 反向代理），默认无前缀 */
 static char g_http_base[64]  = "";
 
-/* 设备端证书路径（rtsps 客户端认证用），已存在于 /etc/cert/ 下 */
+/* 设备端证书路径（rtsps 客户端认证用），已存在于 /etc/cert/ 下。
+ * PC 验证时可用 --cert-dir 指向本地 config/plain_cert 目录，避免依赖 root。 */
+static char g_cert_dir[128]  = "/etc/cert";
 static char g_ca_file[128]   = "/etc/cert/ca_cert.pem";
 static char g_cert_file[128] = "/etc/cert/cam_cert.pem";
 static char g_key_file[128]  = "/etc/cert/cam_key.pem";
@@ -220,7 +222,7 @@ static int start_ffmpeg(proc_t *pr) {
             g_ffmpeg,
             "-hide_banner", "-y", "-loglevel", "error",
             "-rtsp_transport", "tcp",
-            "-stimeout", "8000000",
+            "-timeout", "8000000",
             "-tls_verify", "0",
             "-ca_file", g_ca_file,
             "-cert_file", g_cert_file,
@@ -230,7 +232,7 @@ static int start_ffmpeg(proc_t *pr) {
             "-c:v", "copy",
             "-c:a", "aac", "-b:a", "96k", "-ar", "16000", "-ac", "1",
             "-f", "mp4",
-            "-movflags", "frag_keyframe+empty_moov+default_base_moof+omit_tfhd_offset",
+            "-movflags", "frag_keyframe+delay_moov+default_base_moof+omit_tfhd_offset",
             "pipe:1",
             NULL
         };
@@ -1082,7 +1084,6 @@ static void *client_handler(void *arg) {
         char *line_end = strstr(req, "\r\n");
         if (!line_end)
             break;
-        *line_end = '\0';
 
         char method[16] = { 0 }, path[1024] = { 0 }, ver[16] = { 0 };
         sscanf(req, "%15s %1023s %15s", method, path, ver);
@@ -1182,6 +1183,7 @@ static void usage(const char *prog) {
         "  -p, --http-port PORT   HTTP 监听端口          (默认: %d)\n"
         "  -B, --http-base PATH   HTTP 路径前缀(用于nginx)(默认: 无)\n"
         "  -m, --max-clients N    同时允许的客户端数      (默认: %d)\n"
+        "  -C, --cert-dir DIR     证书目录              (默认: %s)\n"
         "  -h, --help             显示本帮助\n"
         "\n"
         "示例:\n"
@@ -1193,7 +1195,7 @@ static void usage(const char *prog) {
         "  %s --http-base /baby_monitor\n",
         prog,
         g_rtsp_host, g_rtsp_port, g_base_url, g_ffmpeg, DEFAULT_HTTP_PORT,
-        g_max_clients,
+        g_max_clients, g_cert_dir,
         prog, prog, prog, prog, prog);
 }
 
@@ -1206,13 +1208,14 @@ int main(int argc, char **argv) {
         { "http-port",   required_argument, NULL, 'p' },
         { "http-base",   required_argument, NULL, 'B' },
         { "max-clients", required_argument, NULL, 'm' },
+        { "cert-dir",    required_argument, NULL, 'C' },
         { "help",        no_argument,       NULL, 'h' },
         { NULL, 0, NULL, 0 }
     };
 
     int http_port = DEFAULT_HTTP_PORT;
     int c;
-    while ((c = getopt_long(argc, argv, "H:P:u:f:p:B:m:h", long_opts, NULL)) != -1) {
+    while ((c = getopt_long(argc, argv, "H:P:u:f:p:B:m:C:h", long_opts, NULL)) != -1) {
         switch (c) {
         case 'H':
             snprintf(g_rtsp_host, sizeof g_rtsp_host, "%s", optarg);
@@ -1237,6 +1240,9 @@ int main(int argc, char **argv) {
             if (g_max_clients < 1)
                 g_max_clients = 1;
             break;
+        case 'C':
+            snprintf(g_cert_dir, sizeof g_cert_dir, "%s", optarg);
+            break;
         case 'h':
             usage(argv[0]);
             return 0;
@@ -1245,6 +1251,11 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
+    /* 依据证书目录生成三个证书文件的完整路径 (%.100s 限制目录长度, 避免溢出告警) */
+    snprintf(g_ca_file,   sizeof g_ca_file,   "%.100s/ca_cert.pem",  g_cert_dir);
+    snprintf(g_cert_file, sizeof g_cert_file, "%.100s/cam_cert.pem", g_cert_dir);
+    snprintf(g_key_file,  sizeof g_key_file,  "%.100s/cam_key.pem",  g_cert_dir);
+
     /* 兼容旧用法：位置参数作为 HTTP 监听端口 */
     if (optind < argc)
         http_port = atoi(argv[optind]);
