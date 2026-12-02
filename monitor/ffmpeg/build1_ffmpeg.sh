@@ -16,10 +16,13 @@ set -e
 # 工具链与路径配置 (按需修改)
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TOOLCHAIN_DIR="$(cd "${SCRIPT_DIR}/../../toolchain/r3.3.7-glibc-mxu2-cve2" && pwd)"
+TOOLCHAIN_DIR="/home/xialixin/ipc/toolchain/r3.3.7-glibc-mxu2-cve2"
 CROSS_PREFIX="mips-linux-uclibc-gnu-"
 # gcc wrapper(-muclibc) 的基准 sysroot; gcc 会自动追加 /uclibc 多库目录
 SYSROOT="${TOOLCHAIN_DIR}/mips-linux-gnu/libc"
+
+# OpenSSL 交叉编译产物 (MIPS32, 1.1.1w), 用于 rtsps TLS 拉流
+OPENSSL_DIR="/home/xialixin/ipc/official/install"
 
 # ---------------------------------------------------------------------------
 # 环境变量
@@ -34,7 +37,8 @@ export STRIP="${CROSS_PREFIX}strip"
 export RANLIB="${CROSS_PREFIX}ranlib"
 
 # 隔离 pkg-config 查找路径, 防止误链宿主机上的第三方库
-export PKG_CONFIG_LIBDIR="${SYSROOT}/uclibc/usr/lib/pkgconfig:${SYSROOT}/uclibc/lib/pkgconfig"
+# 额外加入 OpenSSL 的 pkgconfig 目录, 便于 configure 识别其版本与链接参数
+export PKG_CONFIG_LIBDIR="${SYSROOT}/uclibc/usr/lib/pkgconfig:${SYSROOT}/uclibc/lib/pkgconfig:${OPENSSL_DIR}/lib/pkgconfig"
 
 # 并行编译任务数 (可用环境变量覆盖, 默认取 CPU 核数)
 MAKE_JOBS="${MAKE_JOBS:-$(nproc)}"
@@ -79,6 +83,11 @@ done
 # 进入源码目录并清理旧构建产物 (保证可复现)
 # ---------------------------------------------------------------------------
 cd "${SRC_DIR}"
+# 防止上次主机 x86 编译残留的 .o/.a 混入 MIPS 链接 (rmsipr.o 等出现 EM:62 报错)
+make distclean >/dev/null 2>&1 || true
+find . -name '*.o' -delete
+find . -name '*.a' -delete
+find . -name '*.d' -delete
 rm -f config.cache config.mak config.h config_components.h config.log
 
 # ---------------------------------------------------------------------------
@@ -96,16 +105,13 @@ rm -f config.cache config.mak config.h config_components.h config.log
   --enable-mipsfpu \
   --enable-mipsdspr2 \
   --disable-msa \
-  --enable-gpl \
   --enable-version3 \
   --enable-avformat \
   --enable-avcodec \
   --enable-network \
+  --enable-openssl \
   --enable-ffmpeg \
   --enable-avdevice \
-  --enable-protocol=file \
-  --enable-protocol=tcp \
-  --enable-protocol=udp \
   --disable-encoders \
   --disable-decoders \
   --disable-hwaccels \
@@ -117,6 +123,11 @@ rm -f config.cache config.mak config.h config_components.h config.log
   --disable-demuxers \
   --disable-muxers \
   --disable-protocols \
+  --enable-protocol=file \
+  --enable-protocol=tcp \
+  --enable-protocol=udp \
+  --enable-protocol=tls \
+  --enable-protocol=pipe \
   --disable-debug \
   --disable-doc \
   --disable-htmlpages \
@@ -145,13 +156,13 @@ rm -f config.cache config.mak config.h config_components.h config.log
   --enable-muxer=segment,mp4 \
   --enable-muxer=mp4,rtsp,avi,mpegts \
   --enable-bsf=h264_mp4toannexb,aac_adtastoasc \
-  --enable-decoder=opus,h264,wrapped_avframe \
+  --enable-decoder=opus,h264,wrapped_avframe,adpcm_ima_dvi4 \
   --enable-encoder=aac,rawvideo \
   --enable-filter=color,testsrc,testsrc2,smptebars,rgbtestsrc \
   --enable-indev=lavfi \
   --cpu=mips32r2 \
-  --extra-cflags="-Os -flto-partition=none -Dstatic_assert=_Static_assert" \
-  --extra-ldflags="-z max-page-size=0x1000 -flto-partition=none -Wl,--gc-sections"
+  --extra-cflags="-Os -flto-partition=none -Dstatic_assert=_Static_assert -I${OPENSSL_DIR}/include" \
+  --extra-ldflags="-z max-page-size=0x1000 -flto-partition=none -Wl,--gc-sections -L${OPENSSL_DIR}/lib"
 
 # ---------------------------------------------------------------------------
 # 编译
