@@ -92,6 +92,7 @@ static size_t         g_g711_len = 0;
 static pthread_mutex_t talkback_mutex = PTHREAD_MUTEX_INITIALIZER;
 static SSL_CTX *g_talkback_ctx = NULL;    /* 对讲/配置服务 mTLS 上下文 */
 static pthread_mutex_t g_tb_cfg_mutex = PTHREAD_MUTEX_INITIALIZER;
+static time_t g_tb_last_reconnect = 0;    /* 上次自动重连时间，用于节流 */
 
 /* ------------------------------------------------------------------ */
 /* growable byte buffer                                                */
@@ -901,8 +902,12 @@ static SSL *talkback_tls_connect(int port, int *fd_out) {
 static int tb_ssl_write_all(SSL *ssl, const unsigned char *data, size_t len) {
     while (len > 0) {
         int n = SSL_write(ssl, data, (int)len);
-        if (n <= 0)
+        if (n <= 0) {
+            int e = SSL_get_error(ssl, n);
+            fprintf(stderr, "[tb] SSL_write 失败 n=%d ssl_err=%d errno=%d(%s)\n",
+                    n, e, errno, strerror(errno));
             return 0;
+        }
         data += n;
         len -= (size_t)n;
     }
@@ -1053,6 +1058,48 @@ static int talkback_open_audio(int port) {
     return 1;
 }
 
+/* 音频上行连接失效后自动恢复：
+   BU 端 talkback 服务点火后通常仍存活，先尝试直连 12345；
+   若直连失败（服务已被销毁）则重新经 6000 端口点火再连。 */
+static int talkback_reconnect(void) {
+    time_t now = time(NULL);
+    if (now - g_tb_last_reconnect < 2)
+        return 0;   /* 2 秒内不重复重连，避免重连风暴 */
+    g_tb_last_reconnect = now;
+
+    pthread_mutex_lock(&g_tb_cfg_mutex);
+
+    int port = g_tb_audio_port > 0 ? g_tb_audio_port : TALKBACK_AUDIO_PORT;
+    int fd = -1;
+    SSL *ssl = talkback_tls_connect(port, &fd);
+    if (!ssl) {
+        port = TALKBACK_AUDIO_PORT;
+        if (!talkback_send_config(1, g_volume, &port)) {
+            pthread_mutex_unlock(&g_tb_cfg_mutex);
+            return 0;
+        }
+        ssl = talkback_tls_connect(port, &fd);
+        if (!ssl) {
+            pthread_mutex_unlock(&g_tb_cfg_mutex);
+            return 0;
+        }
+    }
+
+    pthread_mutex_lock(&talkback_mutex);
+    talkback_close_audio_locked();
+    g_tb_audio_ssl = ssl;
+    g_tb_audio_fd = fd;
+    g_tb_audio_port = port;
+    g_tb_seq = 0;
+    g_tb_ts = 0;
+    g_talkback_enabled = 1;
+    pthread_mutex_unlock(&talkback_mutex);
+
+    pthread_mutex_unlock(&g_tb_cfg_mutex);
+    fprintf(stderr, "[tb] 自动重连成功 (port=%d)\n", port);
+    return 1;
+}
+
 /* 开启/关闭对讲 */
 static int talkback_set_enabled(int enable) {
     pthread_mutex_lock(&g_tb_cfg_mutex);
@@ -1111,9 +1158,20 @@ static int talkback_send_pcm(const unsigned char *pcm, size_t len) {
         return 1;
 
     pthread_mutex_lock(&talkback_mutex);
+    int enabled = g_talkback_enabled;
     if (!g_tb_audio_ssl) {
         pthread_mutex_unlock(&talkback_mutex);
-        return 0;
+        /* 连接失效（可能因发送停顿被 BU 端关闭会话），用户仍在对讲则自动重连 */
+        if (enabled && talkback_reconnect()) {
+            pthread_mutex_lock(&talkback_mutex);
+            if (!g_tb_audio_ssl) {
+                pthread_mutex_unlock(&talkback_mutex);
+                return 0;
+            }
+        } else {
+            fprintf(stderr, "[tb] send_pcm: 无音频连接 (g_tb_audio_ssl=NULL), len=%zu\n", len);
+            return 0;
+        }
     }
 
     size_t room = sizeof g_g711_buf - g_g711_len;
@@ -1164,7 +1222,7 @@ static int talkback_send_pcm(const unsigned char *pcm, size_t len) {
 
     if (!ok) {
         talkback_close_audio_locked();
-        g_talkback_enabled = 0;
+        /* 保留 g_talkback_enabled（用户对讲意图），下次 send_pcm 会自动重连 */
     }
     pthread_mutex_unlock(&talkback_mutex);
     return ok;

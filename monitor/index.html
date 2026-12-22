@@ -86,6 +86,9 @@
   var VOL_MIN = -30, VOL_MAX = 60, VOL_STEP = 10;
   var volume = 30;
   var talkback = false;
+  /* DEBUG 模式：不采集麦克风，改用 440Hz 正弦波测试对讲上行链路；测试通过后改为 false */
+  var DEBUG = true;
+  var debugToneTimer = null;
 
   /* 计算当前页面的 BASE 路径，兼容 nginx 反向代理前缀 */
   var BASE = '/';
@@ -289,11 +292,6 @@
     }
   });
 
-  video.addEventListener('click', function () {
-    video.muted = !video.muted;
-    renderSoundBtn();
-  });
-
   startMse();
 
   var volVal = document.getElementById('volVal');
@@ -342,14 +340,44 @@
     return new Uint8Array(pcm16.buffer);
   }
 
+  function startDebugTone() {
+    /* DEBUG 模式：用 setInterval 定时生成 440Hz 正弦波(PCM S16LE 16k mono)，替代麦克风输入 */
+    var sampleRate = 16000;
+    var chunk = 640;   /* 640 samples = 40ms = 1280 字节，正好触发后端一次 G.711 编码 */
+    var phase = 0;
+    var buf = new Float32Array(chunk);
+    debugToneTimer = setInterval(function () {
+      for (var i = 0; i < chunk; i++) {
+        buf[i] = Math.sin(2 * Math.PI * 440 * (phase + i) / sampleRate) * 0.5;
+      }
+      phase += chunk;
+      var bytes = floatTo16kPcm(buf, sampleRate);
+      if (bytes.length > 0) {
+        fetch(BASE + 'api/audio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: bytes
+        }).catch(function () {});
+      }
+    }, 40);
+    return Promise.resolve();
+  }
+
   function startMic() {
+    if (DEBUG) {
+      return startDebugTone();
+    }
+    if (!window.isSecureContext) {
+      alert('当前页面不是安全上下文（需通过 HTTPS 或 localhost 访问），浏览器禁止采集麦克风');
+      return Promise.reject(new Error('insecure-context'));
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       alert('当前浏览器不支持麦克风采集');
-      return Promise.reject();
+      return Promise.reject(new Error('no-getusermedia'));
     }
     return navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true,
-               noiseSuppression: true, autoGainControl: true }
+      audio: { channelCount: 1, sampleRate: { ideal: 16000 }, sampleSize: 16,
+               echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     }).then(function (stream) {
       mediaStream = stream;
       try {
@@ -371,11 +399,24 @@
         }
       };
       src.connect(scriptNode);
-      scriptNode.connect(audioCtx.destination);
+      /* 不连接 destination，避免对讲时本地回声/啸叫 */
+    }).catch(function (err) {
+      if (err && err.name === 'NotAllowedError') {
+        alert('麦克风权限被拒绝，请在浏览器地址栏允许麦克风访问后重试');
+      } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
+        alert('未检测到麦克风设备');
+      } else {
+        alert('无法打开麦克风: ' + (err && err.name ? err.name : '未知错误'));
+      }
+      throw err;
     });
   }
 
   function stopMic() {
+    if (debugToneTimer) {
+      clearInterval(debugToneTimer);
+      debugToneTimer = null;
+    }
     if (scriptNode) {
       try { scriptNode.disconnect(); } catch (e) {}
       scriptNode = null;
@@ -408,11 +449,9 @@
   }
 
   document.getElementById('volDown').addEventListener('click', function () {
-    unmute();
     setVolume(volume - VOL_STEP);
   });
   document.getElementById('volUp').addEventListener('click', function () {
-    unmute();
     setVolume(volume + VOL_STEP);
   });
   talkBtn.addEventListener('click', function () {
