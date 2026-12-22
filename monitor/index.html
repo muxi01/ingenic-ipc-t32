@@ -55,6 +55,9 @@
 
   #talkBtn.active { background: rgba(200, 40, 40, 0.85); border-color: #ff5555; }
 
+  #soundBtn { font-size: 14px; }
+  #soundBtn.muted { background: rgba(200, 40, 40, 0.85); border-color: #ff5555; }
+
   .vol-val {
     color: #fff;
     font-size: 15px;
@@ -74,6 +77,7 @@
   <button id="volUp" title="提高音量">+</button>
   <span class="vol-val" id="volVal">30 dB</span>
   <button id="volDown" title="降低音量">−</button>
+  <button id="soundBtn" title="开关声音">声音</button>
   <button id="talkBtn" title="开关对讲">对讲</button>
 </div>
 
@@ -262,8 +266,32 @@
     });
   }
 
+  var soundBtn = document.getElementById('soundBtn');
+  function renderSoundBtn() {
+    soundBtn.textContent = video.muted ? '静音' : '有声';
+    soundBtn.classList.toggle('muted', video.muted);
+  }
+
+  function unmute() {
+    if (video.muted) {
+      video.muted = false;
+      video.play().catch(function () {});
+      renderSoundBtn();
+    }
+  }
+
+  soundBtn.addEventListener('click', function () {
+    if (video.muted) {
+      unmute();
+    } else {
+      video.muted = true;
+      renderSoundBtn();
+    }
+  });
+
   video.addEventListener('click', function () {
     video.muted = !video.muted;
+    renderSoundBtn();
   });
 
   startMse();
@@ -380,9 +408,11 @@
   }
 
   document.getElementById('volDown').addEventListener('click', function () {
+    unmute();
     setVolume(volume - VOL_STEP);
   });
   document.getElementById('volUp').addEventListener('click', function () {
+    unmute();
     setVolume(volume + VOL_STEP);
   });
   talkBtn.addEventListener('click', function () {
@@ -397,6 +427,7 @@
     }).catch(function () {});
 
   renderVol();
+  renderSoundBtn();
 })();
 </script>
 </body>

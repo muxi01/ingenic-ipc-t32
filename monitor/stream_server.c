@@ -442,6 +442,101 @@ static int header_has_value(const char *req, const char *name, const char *val) 
     return 0;
 }
 
+/* 归一化分片(moof)中的 tfdt 时间戳：每个 track 的第一个分片时间戳作为基准归零，
+ * 后续分片减去相同基准，使每个客户端看到的时间线都从 0 开始。
+ * 避免长时间运行后 ffmpeg 的 PTS 累积过大，导致 MSE 播放器无法从 0 推进
+ * currentTime 而黑屏。base1 对应 track_id==1（视频），base2 对应 track_id==2（音频）。 */
+static void normalize_segment_tfdt(unsigned char *seg, size_t len,
+                                   uint64_t *base1, uint64_t *base2) {
+    size_t off = 0;
+    while (off + 8 <= len) {
+        uint64_t bsize;
+        uint32_t btype;
+        int hdr = mp4_box_header(seg + off, len - off, &bsize, &btype);
+        if (hdr <= 0 || (uint64_t)(len - off) < bsize)
+            break;
+        if (btype == FOURCC('m', 'o', 'o', 'f')) {
+            size_t moff = off + (size_t)hdr;
+            size_t mend = off + (size_t)bsize;
+            while (moff + 8 <= mend) {
+                uint64_t tsize;
+                uint32_t ttype;
+                int thdr = mp4_box_header(seg + moff, mend - moff, &tsize, &ttype);
+                if (thdr <= 0 || (uint64_t)(mend - moff) < tsize)
+                    break;
+                if (ttype == FOURCC('t', 'r', 'a', 'f')) {
+                    size_t toff = moff + (size_t)thdr;
+                    size_t tend = moff + (size_t)tsize;
+                    uint32_t track_id = 0;
+                    size_t tfdt_off = 0;
+                    int tfdt_ver = 0;
+                    while (toff + 8 <= tend) {
+                        uint64_t csize;
+                        uint32_t ctype;
+                        int chdr = mp4_box_header(seg + toff, tend - toff, &csize, &ctype);
+                        if (chdr <= 0 || (uint64_t)(tend - toff) < csize)
+                            break;
+                        if (ctype == FOURCC('t', 'f', 'h', 'd')) {
+                            if (csize >= 16)
+                                track_id = ((uint32_t)seg[toff + 12] << 24) |
+                                           ((uint32_t)seg[toff + 13] << 16) |
+                                           ((uint32_t)seg[toff + 14] << 8) |
+                                           (uint32_t)seg[toff + 15];
+                        } else if (ctype == FOURCC('t', 'f', 'd', 't')) {
+                            tfdt_off = toff;
+                            tfdt_ver = seg[toff + 8];
+                        }
+                        toff += (size_t)csize;
+                    }
+                    if (track_id != 0 && tfdt_off != 0) {
+                        uint64_t *base = NULL;
+                        if (track_id == 1)      base = base1;
+                        else if (track_id == 2) base = base2;
+                        if (base) {
+                            uint64_t val;
+                            if (tfdt_ver == 1) {
+                                val = ((uint64_t)seg[tfdt_off + 12] << 56) |
+                                      ((uint64_t)seg[tfdt_off + 13] << 48) |
+                                      ((uint64_t)seg[tfdt_off + 14] << 40) |
+                                      ((uint64_t)seg[tfdt_off + 15] << 32) |
+                                      ((uint64_t)seg[tfdt_off + 16] << 24) |
+                                      ((uint64_t)seg[tfdt_off + 17] << 16) |
+                                      ((uint64_t)seg[tfdt_off + 18] << 8) |
+                                      (uint64_t)seg[tfdt_off + 19];
+                            } else {
+                                val = ((uint32_t)seg[tfdt_off + 12] << 24) |
+                                      ((uint32_t)seg[tfdt_off + 13] << 16) |
+                                      ((uint32_t)seg[tfdt_off + 14] << 8) |
+                                      (uint32_t)seg[tfdt_off + 15];
+                            }
+                            if (*base == UINT64_MAX)
+                                *base = val;
+                            val -= *base;
+                            if (tfdt_ver == 1) {
+                                seg[tfdt_off + 12] = (unsigned char)(val >> 56);
+                                seg[tfdt_off + 13] = (unsigned char)(val >> 48);
+                                seg[tfdt_off + 14] = (unsigned char)(val >> 40);
+                                seg[tfdt_off + 15] = (unsigned char)(val >> 32);
+                                seg[tfdt_off + 16] = (unsigned char)(val >> 24);
+                                seg[tfdt_off + 17] = (unsigned char)(val >> 16);
+                                seg[tfdt_off + 18] = (unsigned char)(val >> 8);
+                                seg[tfdt_off + 19] = (unsigned char)val;
+                            } else {
+                                seg[tfdt_off + 12] = (unsigned char)(val >> 24);
+                                seg[tfdt_off + 13] = (unsigned char)(val >> 16);
+                                seg[tfdt_off + 14] = (unsigned char)(val >> 8);
+                                seg[tfdt_off + 15] = (unsigned char)val;
+                            }
+                        }
+                    }
+                }
+                moff += (size_t)tsize;
+            }
+        }
+        off += (size_t)bsize;
+    }
+}
+
 static void stream_fmp4(int fd) {
     send_line(fd, "HTTP/1.1 200 OK\r\n");
     hdr(fd, "Content-Type", "video/mp4");
@@ -452,6 +547,8 @@ static void stream_fmp4(int fd) {
 
     int init_sent = 0;
     uint64_t last_seq = UINT64_MAX;
+    uint64_t tfdt_base_video = UINT64_MAX;
+    uint64_t tfdt_base_audio = UINT64_MAX;
 
     while (running) {
         unsigned char *seg = NULL;
@@ -494,6 +591,11 @@ static void stream_fmp4(int fd) {
         }
 
         pthread_mutex_unlock(&state_mutex);
+
+        if (init_sent) {
+            /* 每个客户端独立把时间线归一化到 0 起点 */
+            normalize_segment_tfdt(seg, slen, &tfdt_base_video, &tfdt_base_audio);
+        }
 
         int ok = send_all(fd, seg, slen);
         if (!init_sent) {
